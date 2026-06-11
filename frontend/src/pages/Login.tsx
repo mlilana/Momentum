@@ -43,8 +43,19 @@ export default function Login() {
             Sign in with Google
           </button>
         </a>
+        <a href={apiUrls.microsoftLogin}>
+          <button className="microsoft-btn" style={{ marginTop: 10 }}>
+            <svg width="18" height="18" viewBox="0 0 21 21">
+              <rect x="1" y="1" width="9" height="9" fill="#F25022" />
+              <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
+              <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
+              <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
+            </svg>
+            Sign in with Microsoft
+          </button>
+        </a>
         <p className="muted" style={{ fontSize: 12, marginTop: 18 }}>
-          No Google credentials configured? This button signs you in as a demo
+          No OAuth credentials configured? These buttons sign you in as a demo
           user for local development.
         </p>
       </div>

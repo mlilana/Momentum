@@ -98,6 +98,30 @@ For production, add the deployed callback URI:
 
 ---
 
+## Microsoft Entra ID (Azure AD) setup (optional)
+
+1. Go to the [Microsoft Entra admin center](https://entra.microsoft.com) → **App registrations** → **New registration** (or use the Azure Portal → *Microsoft Entra ID*).
+2. Set a name (e.g. `Momentum`) and choose the supported account types:
+   - *Accounts in this organizational directory only* → use your **tenant ID**.
+   - *Accounts in any organizational directory and personal Microsoft accounts* → use `common`.
+3. Under **Redirect URI**, choose platform **Web** and add (local):
+   `http://localhost:4000/auth/microsoft/callback`
+4. After creating the app, copy the **Application (client) ID** and **Directory (tenant) ID** from the *Overview* page.
+5. Go to **Certificates & secrets** → **New client secret**, then copy the secret **Value** (not the Secret ID).
+6. Under **API permissions**, ensure **Microsoft Graph → Delegated → `User.Read`** is present (added by default).
+7. Put the values in `backend/.env`:
+   ```ini
+   MICROSOFT_CLIENT_ID=...
+   MICROSOFT_CLIENT_SECRET=...
+   MICROSOFT_TENANT_ID=...   # tenant GUID, or 'common'
+   ```
+8. Restart the backend. The login page now shows a working **Sign in with Microsoft** button.
+
+For production, add the deployed callback URI:
+`https://<your-api>.azurewebsites.net/auth/microsoft/callback`.
+
+---
+
 ## Deploy to Azure (`azd`)
 
 Requires the [Azure Developer CLI](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd).

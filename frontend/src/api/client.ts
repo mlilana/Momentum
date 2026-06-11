@@ -49,6 +49,7 @@ api.interceptors.response.use(
 
 export const apiUrls = {
   googleLogin: `${baseURL}/auth/google`,
+  microsoftLogin: `${baseURL}/auth/microsoft`,
   authConfig: `${baseURL}/auth/config`,
 };
 

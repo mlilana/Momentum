@@ -22,9 +22,22 @@ export const env = {
     clientId: process.env.GOOGLE_CLIENT_ID ?? '',
     clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
   },
+  microsoft: {
+    clientId: process.env.MICROSOFT_CLIENT_ID ?? '',
+    clientSecret: process.env.MICROSOFT_CLIENT_SECRET ?? '',
+    // Tenant ID, or 'common' / 'organizations' / 'consumers'. Defaults to
+    // 'common' so both work + personal Microsoft accounts can sign in.
+    tenantId: process.env.MICROSOFT_TENANT_ID ?? 'common',
+  },
   quotesApiUrl: process.env.QUOTES_API_URL ?? 'https://api.quotable.io/random',
 };
 
 // True when Google OAuth is fully configured. When false, the backend exposes a
 // local "dev login" shortcut so the app remains runnable without credentials.
 export const isGoogleConfigured = Boolean(env.google.clientId && env.google.clientSecret);
+
+// True when Microsoft Entra ID OAuth is fully configured. Mirrors
+// isGoogleConfigured; when false the dev-login fallback is used instead.
+export const isMicrosoftConfigured = Boolean(
+  env.microsoft.clientId && env.microsoft.clientSecret
+);
