@@ -1,0 +1,80 @@
+name: Deploy (Staging)
+
+# Deploys the app to the Azure "staging" environment using the Azure Developer
+# CLI (azd), which provisions infra via Bicep (infra/) and deploys both the API
+# (App Service) and the web app (Static Web App) defined in azure.yaml.
+on:
+  # Run after the E2E Tests workflow succeeds on main, so we only deploy code
+  # that passed the end-to-end suite.
+  workflow_run:
+    workflows: ["E2E Tests"]
+    types: [completed]
+    branches: [main]
+  # Allow manual deploys from the Actions tab.
+  workflow_dispatch:
+
+# Never run two staging deploys at the same time.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+# Required for azd OIDC (federated credentials) login to Azure.
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Provision & Deploy
+    runs-on: ubuntu-latest
+    # When triggered by workflow_run, only proceed if the E2E run succeeded.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    environment: staging
+    env:
+      # --- Azure / azd context (set these as repository "Variables") ---
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME || 'staging' }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      # --- Bicep parameters (set these as repository "Secrets") ---
+      SQL_ADMIN_PASSWORD: ${{ secrets.SQL_ADMIN_PASSWORD }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install azd
+        uses: Azure/setup-azd@v2
+
+      - name: Log in to Azure (federated credentials)
+        run: |
+          azd auth login \
+            --client-id "$AZURE_CLIENT_ID" \
+            --federated-credential-provider "github" \
+            --tenant-id "$AZURE_TENANT_ID"
+
+      - name: Provision Azure infrastructure
+        run: azd provision --no-prompt
+
+      - name: Deploy services
+        run: azd deploy --no-prompt
+
+      # Apply Prisma migrations to the provisioned Azure SQL database.
+      # Set DATABASE_URL as a staging secret (the sqlserver connection string,
+      # e.g. from the SQL resource created by infra/). Skipped if not provided.
+      - name: Run database migrations
+        if: ${{ secrets.DATABASE_URL != '' }}
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          npm ci
+          npm run prisma:deploy
